@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ListenEase 英语听力精听站</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="logo" th:href="@{/}">ListenEase <span>英语听力精听站</span></a>
+    <nav class="nav">
+      <a th:href="@{/}" class="active">首页</a>
+      <a th:href="@{/wordbook}">我的收藏</a>
+      <a th:if="${session.loginUser != null and session.loginUser.role == 'admin'}" th:href="@{/admin/lessons}">后台管理</a>
+      <span class="user-chip" th:if="${session.loginUser != null}" th:text="${session.loginUser.username}">用户</span>
+      <a th:if="${session.loginUser == null}" th:href="@{/login}">登录</a>
+      <a th:if="${session.loginUser == null}" th:href="@{/register}">注册</a>
+      <a th:if="${session.loginUser != null}" th:href="@{/logout}">退出</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="container">
+    <h1>听懂每一句，从精听开始</h1>
+    <p>逐句朗读、变速慢放、盲听自测、中英对照、随手收藏</p>
+    <div class="daily-box" th:if="${dailySentence != null}">
+      <div>
+        <div class="label">每日一句 DAILY SENTENCE</div>
+        <div class="en" th:text="${dailySentence.enText}">Hi, welcome to Bean Coffee.</div>
+        <div class="cn" th:text="${dailySentence.cnText}">你好，欢迎来到豆子咖啡。</div>
+      </div>
+      <button type="button" class="btn light"
+              th:attr="data-text=${dailySentence.enText}"
+              onclick="speakText(this.dataset.text, 0.9)">朗读这句</button>
+    </div>
+  </div>
+</section>
+
+<main class="container content">
+  <div class="toolbar">
+    <div class="cats">
+      <a class="cat" th:classappend="${currentCategoryId == null} ? 'active'" th:href="@{/}">全部场景</a>
+      <a class="cat" th:each="cat : ${categories}"
+         th:classappend="${currentCategoryId != null and currentCategoryId == cat.id} ? 'active'"
+         th:text="${cat.name}"
+         th:href="@{/(categoryId=${cat.id},keyword=${keyword})}">日常对话</a>
+    </div>
+    <form class="search-form" th:action="@{/}" method="get">
+      <input type="hidden" name="categoryId" th:value="${currentCategoryId}">
+      <input type="text" name="keyword" th:value="${keyword}" placeholder="搜索标题或简介…">
+      <button class="btn" type="submit">搜索</button>
+    </form>
+  </div>
+
+  <div class="grid">
+    <div class="card" th:each="lesson : ${lessons}">
+      <div class="bar" th:style="'background:' + ${lesson.coverColor}"></div>
+      <h3><a th:href="@{/lesson/{id}(id=${lesson.id})}" th:text="${lesson.title}">At the Coffee Shop</a></h3>
+      <p class="subtitle" th:text="${lesson.subtitle}">在咖啡店点一杯拿铁</p>
+      <p class="intro" th:text="${lesson.introCn}">场景简介</p>
+      <div class="meta">
+        <span class="tag" th:text="${lesson.categoryName}">日常对话</span>
+        <span class="tag orange" th:text="${lesson.level}">入门</span>
+        <span th:text="${lesson.sentenceCount} + ' 句'">6 句</span>
+        <span th:text="${lesson.viewCount} + ' 次精听'">0 次精听</span>
+      </div>
+      <div class="card-foot">
+        <span class="muted" th:text="${#temporals.format(lesson.createTime, 'yyyy-MM-dd')}">2026-12-01</span>
+        <a class="btn sm" th:href="@{/lesson/{id}(id=${lesson.id})}">开始精听</a>
+      </div>
+    </div>
+  </div>
+  <p class="muted" th:if="${#lists.isEmpty(lessons)}">没有找到匹配的听力材料，换个分类或关键词试试吧。</p>
+</main>
+
+<footer class="site-footer">ListenEase 英语听力精听站　Java Web 课程设计　Spring Boot + Thymeleaf + MySQL<br>制作人：yy<br>有任何问题可以联系我们</footer>
+<script th:src="@{/js/tts.js}"></script>
+</body>
+</html>

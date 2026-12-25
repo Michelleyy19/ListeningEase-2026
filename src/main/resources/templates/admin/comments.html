@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>评论管理 ListenEase 后台</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="logo" th:href="@{/}">ListenEase <span>听力精听站</span></a>
+    <nav class="nav">
+      <a th:href="@{/}">前台首页</a>
+      <a th:href="@{/admin/lessons}">听力材料</a>
+      <a th:href="@{/admin/comments}" class="active">评论管理</a>
+      <span class="user-chip" th:text="${session.loginUser.username}">管理员</span>
+      <a th:href="@{/logout}">退出</a>
+    </nav>
+  </div>
+</header>
+<main class="container content">
+  <div class="panel">
+    <h2>评论管理</h2>
+    <p class="muted" th:if="${#lists.isEmpty(comments)}">暂无评论。</p>
+    <div class="comment" th:each="c : ${comments}">
+      <span class="who" th:text="${c.username}">用户</span>
+      <span class="time" th:text="${#temporals.format(c.createTime, 'yyyy-MM-dd HH:mm')}">时间</span>
+      <form th:action="@{/admin/comment/delete/{id}(id=${c.id})}" method="post" style="float:right">
+        <button class="btn sm danger" type="submit">删除</button>
+      </form>
+      <p th:text="${c.content}">内容</p>
+    </div>
+  </div>
+</main>
+<footer class="site-footer">ListenEase 后台管理系统<br>制作人：yy<br>有任何问题可以联系我们</footer>
+</body>
+</html>

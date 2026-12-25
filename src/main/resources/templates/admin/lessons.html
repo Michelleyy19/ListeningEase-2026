@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>听力材料管理 ListenEase 后台</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="logo" th:href="@{/}">ListenEase <span>听力精听站</span></a>
+    <nav class="nav">
+      <a th:href="@{/}">前台首页</a>
+      <a th:href="@{/admin/lessons}" class="active">听力材料</a>
+      <a th:href="@{/admin/comments}">评论管理</a>
+      <span class="user-chip" th:text="${session.loginUser.username}">管理员</span>
+      <a th:href="@{/logout}">退出</a>
+    </nav>
+  </div>
+</header>
+<main class="container content">
+  <div class="panel">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <h2>听力材料管理</h2>
+      <a class="btn" th:href="@{/admin/lesson/new}">+ 发布新听力</a>
+    </div>
+    <table class="table" style="margin-top:16px">
+      <thead><tr><th>ID</th><th>标题</th><th>分类</th><th>难度</th><th>句数</th><th>精听次数</th><th>操作</th></tr></thead>
+      <tbody>
+      <tr th:each="lesson : ${lessons}">
+        <td th:text="${lesson.id}">1</td>
+        <td><a th:href="@{/lesson/{id}(id=${lesson.id})}" th:text="${lesson.title}">标题</a></td>
+        <td th:text="${lesson.categoryName}">分类</td>
+        <td th:text="${lesson.level}">入门</td>
+        <td th:text="${lesson.sentenceCount}">6</td>
+        <td th:text="${lesson.viewCount}">0</td>
+        <td>
+          <a class="btn sm ghost" th:href="@{/admin/lesson/edit/{id}(id=${lesson.id})}">编辑</a>
+          <form th:action="@{/admin/lesson/delete/{id}(id=${lesson.id})}" method="post" style="display:inline" onsubmit="return confirm('确定删除这段听力及其逐句数据吗？')">
+            <button class="btn sm danger" type="submit">删除</button>
+          </form>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+<footer class="site-footer">ListenEase 后台管理系统<br>制作人：yy<br>有任何问题可以联系我们</footer>
+</body>
+</html>

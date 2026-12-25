@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 ListenEase</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="logo" th:href="@{/}">ListenEase <span>英语听力精听站</span></a>
+    <nav class="nav"><a th:href="@{/}">返回首页</a><a th:href="@{/register}">注册</a></nav>
+  </div>
+</header>
+<main class="container content">
+  <div class="panel form-card">
+    <h2>登录</h2>
+    <div class="alert error" th:if="${error != null}" th:text="${error}">用户名或密码不正确</div>
+    <div class="alert info">测试管理员账号：<strong>admin</strong> / <strong>123456</strong>（也可自行注册新账号）</div>
+    <form th:action="@{/login}" method="post">
+      <input type="hidden" name="redirect" th:value="${redirect}">
+      <div class="form-group">
+        <label for="username">用户名</label>
+        <input class="form-control" id="username" name="username" required autofocus>
+      </div>
+      <div class="form-group">
+        <label for="password">密码</label>
+        <input class="form-control" id="password" name="password" type="password" required>
+      </div>
+      <button class="btn" type="submit" style="width:100%">登录</button>
+    </form>
+    <p class="muted" style="margin-top:14px">还没有账号？<a th:href="@{/register}">立即注册</a></p>
+  </div>
+</main>
+<footer class="site-footer">ListenEase 英语听力精听站<br>制作人：yy<br>有任何问题可以联系我们</footer>
+</body>
+</html>

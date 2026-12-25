@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${lesson.title} + ' 精听'">精听 ListenEase</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="logo" th:href="@{/}">ListenEase <span>英语听力精听站</span></a>
+    <nav class="nav">
+      <a th:href="@{/}">首页</a>
+      <a th:href="@{/wordbook}">我的收藏</a>
+      <a th:if="${session.loginUser != null and session.loginUser.role == 'admin'}" th:href="@{/admin/lessons}">后台管理</a>
+      <span class="user-chip" th:if="${session.loginUser != null}" th:text="${session.loginUser.username}">用户</span>
+      <a th:if="${session.loginUser == null}" th:href="@{/login}">登录</a>
+      <a th:if="${session.loginUser != null}" th:href="@{/logout}">退出</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container content">
+  <div class="breadcrumb"><a th:href="@{/}">首页</a> / <span th:text="${lesson.categoryName}">分类</span> / <span th:text="${lesson.title}">标题</span></div>
+
+  <section class="panel lesson-head">
+    <h1 th:text="${lesson.title}">At the Coffee Shop</h1>
+    <div class="subtitle" th:text="${lesson.subtitle}">在咖啡店点一杯拿铁</div>
+    <div class="meta">
+      <span class="tag" th:text="${lesson.categoryName}">日常对话</span>
+      <span class="tag orange" th:text="${lesson.level}">入门</span>
+      <span th:text="${#lists.size(sentences)} + ' 句逐句精听'">6 句逐句精听</span>
+      <span th:text="${lesson.viewCount} + ' 次精听'">0 次精听</span>
+    </div>
+    <div class="intro-c" th:text="${lesson.introCn}">中文导学</div>
+  </section>
+
+  <section class="panel">
+    <div class="controls">
+      <button type="button" class="btn" id="playAllBtn" onclick="playAll(this)">播放全篇</button>
+      <button type="button" class="btn ghost" id="blindBtn" onclick="toggleBlindMode(this)">盲听模式</button>
+      <button type="button" class="btn ghost" onclick="stopSpeak()">停止</button>
+      <label class="muted">语速
+        <select id="rateSelect">
+          <option value="0.75">0.75x 慢速</option>
+          <option value="1" selected>1.0x 常速</option>
+          <option value="1.25">1.25x 快速</option>
+        </select>
+      </label>
+      <span class="hint">提示：打开盲听模式后先听音，再点「显示原文」核对</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>逐句精听</h2>
+    <div class="sentence" th:each="s : ${sentences}">
+      <div class="seq" th:text="${s.seqNo}">1</div>
+      <div class="body">
+        <p class="en" th:text="${s.enText}">English sentence</p>
+        <p class="cn" th:text="${s.cnText}">中文翻译</p>
+        <p class="tip" th:if="${s.tip != null and !s.tip.isEmpty()}" th:text="'小贴士：' + ${s.tip}">听力小贴士</p>
+        <form class="word-form" th:action="@{/word/add}" method="post" onsubmit="return submitWordForm(this)">
+          <input type="hidden" name="sentenceId" th:value="${s.id}">
+          <input type="text" name="word" placeholder="要收藏的表达" required>
+          <input type="text" name="phonetic" placeholder="音标（可选）">
+          <input type="text" name="meaning" placeholder="中文意思（可选）">
+          <button class="btn sm" type="submit">保存</button>
+          <div class="word-msg"></div>
+        </form>
+      </div>
+      <div class="ops">
+        <button type="button" class="btn sm"
+                th:attr="data-text=${s.enText}"
+                onclick="speakText(this.dataset.text, getRate())">朗读</button>
+        <button type="button" class="btn sm ghost" onclick="revealSentence(this)">显示原文</button>
+        <button type="button" class="btn sm ghost" onclick="toggleWordForm(this)">收藏表达</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h3>学习笔记 / 评论</h3>
+    <div class="comment" th:each="c : ${comments}">
+      <span class="who" th:text="${c.username}">用户</span>
+      <span class="time" th:text="${#temporals.format(c.createTime, 'yyyy-MM-dd HH:mm')}">2026-12-01 12:00</span>
+      <p th:text="${c.content}">评论内容</p>
+    </div>
+    <p class="muted" th:if="${#lists.isEmpty(comments)}">还没有人留言，来写下第一句精听心得吧。</p>
+
+    <form class="comment-form" th:if="${session.loginUser != null}" th:action="@{/comment/add}" method="post">
+      <input type="hidden" name="lessonId" th:value="${lesson.id}">
+      <textarea name="content" placeholder="记录你听懂的地方、没听清的连读，或者跟大家一起交流…" required></textarea>
+      <button class="btn" type="submit">发表</button>
+    </form>
+    <p class="muted" th:if="${session.loginUser == null}">
+      <a th:href="@{/login}">登录</a> 后即可发表评论与收藏表达。
+    </p>
+  </section>
+</main>
+
+<footer class="site-footer">ListenEase 英语听力精听站　Java Web 课程设计<br>制作人：yy<br>有任何问题可以联系我们</footer>
+<script th:src="@{/js/tts.js}"></script>
+</body>
+</html>

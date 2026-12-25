@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的收藏 ListenEase</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="logo" th:href="@{/}">ListenEase <span>英语听力精听站</span></a>
+    <nav class="nav">
+      <a th:href="@{/}">首页</a>
+      <a th:href="@{/wordbook}" class="active">我的收藏</a>
+      <a th:if="${session.loginUser != null and session.loginUser.role == 'admin'}" th:href="@{/admin/lessons}">后台管理</a>
+      <span class="user-chip" th:text="${session.loginUser.username}">用户</span>
+      <a th:href="@{/logout}">退出</a>
+    </nav>
+  </div>
+</header>
+<main class="container content">
+  <div class="panel">
+    <h2>我的收藏本</h2>
+    <p class="muted">在精听页点击「收藏表达」，把听到却没记住的词句随手收进来。</p>
+    <p class="muted" th:if="${#lists.isEmpty(words)}">还没有收藏，去 <a th:href="@{/}">挑一段听力</a> 开始吧。</p>
+  </div>
+  <div class="panel" th:each="w : ${words}">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div>
+        <strong style="font-size:18px" th:text="${w.word}">to go</strong>
+        <span class="muted" th:text="${w.phonetic}">/tə ɡoʊ/</span>
+        <div th:text="${w.meaning}">外带，打包带走</div>
+        <div class="muted" th:if="${w.lessonTitle != null}">
+          出处：<a th:href="@{/lesson/{id}(id=${w.lessonId})}" th:text="${w.lessonTitle}">课程</a>
+          <span th:if="${w.enText != null}" th:text="' ' + ${w.enText}">原句</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn sm"
+                th:attr="data-text=${w.word}"
+                onclick="speakText(this.dataset.text, 0.85)">朗读</button>
+        <form th:action="@{/word/delete/{id}(id=${w.id})}" method="post">
+          <button class="btn sm danger" type="submit">删除</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</main>
+<footer class="site-footer">ListenEase 英语听力精听站<br>制作人：yy<br>有任何问题可以联系我们</footer>
+<script th:src="@{/js/tts.js}"></script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>编辑听力材料 ListenEase 后台</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="logo" th:href="@{/}">ListenEase <span>听力精听站</span></a>
+    <nav class="nav">
+      <a th:href="@{/}">前台首页</a>
+      <a th:href="@{/admin/lessons}">听力材料</a>
+      <a th:href="@{/admin/comments}">评论管理</a>
+      <span class="user-chip" th:text="${session.loginUser.username}">管理员</span>
+      <a th:href="@{/logout}">退出</a>
+    </nav>
+  </div>
+</header>
+<main class="container content">
+  <div class="panel">
+    <h2 th:text="${lesson.id != null} ? '编辑听力材料' : '发布新听力材料'">发布新听力材料</h2>
+    <p class="muted">逐句填写即可，保存时系统自动整理入库；中文翻译与学习提示可留空。</p>
+    <form id="lessonForm" th:action="@{/admin/lesson/save}" method="post" style="margin-top:16px">
+      <input type="hidden" name="id" th:value="${lesson.id}">
+      <div class="form-group">
+        <label for="title">英文标题 *</label>
+        <input class="form-control" id="title" name="title" th:value="${lesson.title}" placeholder="At the Coffee Shop" required>
+      </div>
+      <div class="form-group">
+        <label for="subtitle">中文副标题</label>
+        <input class="form-control" id="subtitle" name="subtitle" th:value="${lesson.subtitle}" placeholder="在咖啡店点一杯拿铁">
+      </div>
+      <div class="form-group">
+        <label for="categoryId">场景分类 *</label>
+        <select class="form-control" id="categoryId" name="categoryId" required>
+          <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.name}"
+                  th:selected="${lesson.categoryId != null and lesson.categoryId == cat.id}">日常对话</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="level">难度等级</label>
+        <select class="form-control" id="level" name="level">
+          <option value="入门" th:selected="${lesson.level == '入门' or lesson.level == null}">入门</option>
+          <option value="进阶" th:selected="${lesson.level == '进阶'}">进阶</option>
+          <option value="挑战" th:selected="${lesson.level == '挑战'}">挑战</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="introCn">中文导学</label>
+        <textarea class="form-control" id="introCn" name="introCn" style="min-height:90px;font-family:inherit"
+                  th:text="${lesson.introCn}" placeholder="介绍这段听力的场景和重点…"></textarea>
+      </div>
+      <div class="form-group">
+        <label for="coverColor">卡片主题色</label>
+        <input class="form-control" id="coverColor" name="coverColor" type="color" th:value="${lesson.coverColor != null ? lesson.coverColor : '#2f6f6d'}" style="width:120px;height:40px;padding:4px">
+      </div>
+      <div class="form-group">
+        <label>逐句对照 *</label>
+        <div id="sentenceRows"></div>
+        <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
+          <button class="btn ghost" type="button" id="addRow">+ 添加一句</button>
+          <button class="btn ghost" type="button" id="toggleBatch">批量粘贴</button>
+        </div>
+        <div id="batchBox" style="display:none;margin-top:12px;border:1px dashed #cbd5e1;border-radius:8px;padding:12px">
+          <p class="muted" style="margin-top:0">如果已有整篇文本，每行一句按 <code>英文原句 | 中文翻译 | 学习提示</code> 粘贴，再点下方按钮拆到上方表单（后两项可留空）。</p>
+          <textarea class="form-control" id="batchText" style="min-height:130px;font-family:monospace"
+                    placeholder="Hi, welcome to Bean Coffee. | 你好，欢迎来到豆子咖啡。 | 店员开场白"></textarea>
+          <button class="btn ghost" type="button" id="parseBatch" style="margin-top:8px">解析到上方表单</button>
+        </div>
+        <textarea id="sentencesSource" th:text="${sentenceText}" hidden></textarea>
+        <input type="hidden" name="sentences" id="sentences">
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn" type="submit">保存</button>
+        <a class="btn ghost" th:href="@{/admin/lessons}">返回列表</a>
+      </div>
+    </form>
+  </div>
+</main>
+<footer class="site-footer">ListenEase 后台管理系统<br>制作人：yy<br>有任何问题可以联系我们</footer>
+<script th:inline="none">
+(function () {
+  var rows = document.getElementById('sentenceRows');
+  var source = document.getElementById('sentencesSource');
+  var hidden = document.getElementById('sentences');
+  var batchBox = document.getElementById('batchBox');
+  var batchText = document.getElementById('batchText');
+  var form = document.getElementById('lessonForm');
+
+  function splitLine(line) {
+    var p = line.split('|');
+    return [(p[0] || '').trim(), (p[1] || '').trim(), (p[2] || '').trim()];
+  }
+
+  function renumber() {
+    Array.prototype.forEach.call(rows.children, function (el, i) {
+      el.querySelector('.row-index').textContent = '第 ' + (i + 1) + ' 句';
+    });
+  }
+
+  function addRow(en, cn, tip) {
+    var div = document.createElement('div');
+    div.style.cssText = 'border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;margin-bottom:10px;background:#fafbfc';
+    div.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+      '<strong class="muted row-index">第 ' + (rows.children.length + 1) + ' 句</strong>' +
+      '<button type="button" class="btn ghost remove-row" style="padding:2px 10px;font-size:12px">删除</button></div>' +
+      '<input class="form-control f-en" placeholder="英文原句（必填）" style="margin-bottom:6px">' +
+      '<input class="form-control f-cn" placeholder="中文翻译（可留空）" style="margin-bottom:6px">' +
+      '<input class="form-control f-tip" placeholder="学习提示，如连读 / 用法（可留空）">';
+    div.querySelector('.f-en').value = en || '';
+    div.querySelector('.f-cn').value = cn || '';
+    div.querySelector('.f-tip').value = tip || '';
+    div.querySelector('.remove-row').onclick = function () {
+      div.remove();
+      renumber();
+      sync();
+    };
+    rows.appendChild(div);
+    sync();
+  }
+
+  function sync() {
+    var lines = [];
+    Array.prototype.forEach.call(rows.children, function (el) {
+      var en = el.querySelector('.f-en').value.trim();
+      var cn = el.querySelector('.f-cn').value.trim();
+      var tip = el.querySelector('.f-tip').value.trim();
+      if (en || cn || tip) lines.push(en + ' | ' + cn + ' | ' + tip);
+    });
+    if (!lines.length && batchText.value.trim()) {
+      lines = batchText.value.split(/\r?\n/).filter(function (l) { return l.trim(); });
+    }
+    hidden.value = lines.join('\n');
+  }
+
+  var initial = source.value ? source.value.split(/\r?\n/).filter(function (l) { return l.trim(); }) : [];
+  if (initial.length) {
+    initial.forEach(function (line) {
+      var p = splitLine(line);
+      addRow(p[0], p[1], p[2]);
+    });
+  } else {
+    addRow('', '', '');
+    addRow('', '', '');
+    addRow('', '', '');
+  }
+
+  document.getElementById('addRow').onclick = function () { addRow('', '', ''); };
+  document.getElementById('toggleBatch').onclick = function () {
+    var show = batchBox.style.display === 'none';
+    batchBox.style.display = show ? 'block' : 'none';
+    if (show && !batchText.value && source.value) batchText.value = source.value;
+  };
+  document.getElementById('parseBatch').onclick = function () {
+    var list = batchText.value.split(/\r?\n/).filter(function (l) { return l.trim(); });
+    if (!list.length) { alert('请先粘贴逐句文本，每行一句。'); return; }
+    rows.innerHTML = '';
+    list.forEach(function (line) {
+      var p = splitLine(line);
+      addRow(p[0], p[1], p[2]);
+    });
+    renumber();
+    batchBox.style.display = 'none';
+  };
+  rows.addEventListener('input', sync);
+  form.addEventListener('submit', function (e) {
+    sync();
+    var hasEn = Array.prototype.some.call(rows.children, function (el) {
+      return el.querySelector('.f-en').value.trim().length > 0;
+    });
+    if (!hasEn) {
+      alert('请至少填写一句英文原句。');
+      e.preventDefault();
+    }
+  });
+})();
+</script>
+</body>
+</html>
